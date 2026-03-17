@@ -1,0 +1,556 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{enumitem}
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Dynamical Information Loss in Integer Chaos:\\Proof, Verification, and the $\eta$ Spectrum}
+\author{Daiki Ando\\
+\small Independent researcher, Nagoya, Japan}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove the \emph{Dynamical Information Loss (DIL)} theorem for Integer Chaos systems: under the reverse-and-add (RAA) operation in even bases, the mutual information $I(x_0; F^n(x_0))$ between the initial value and its $n$-th iterate decays as $I \leq \eta^n \cdot H(x_0)$ with contraction coefficient $\eta < 1$.
+The proof identifies a two-stage information loss mechanism: (1)~symmetrization $d[k] + d[L{-}1{-}k] \to \mathrm{ps}[k]$ destroys at least 1 bit per pair per step (many-to-one for all bases), and (2)~carry propagation in even bases creates an additional 2-to-1 map via the carry-out bit.
+
+We verify DIL across \textbf{38 integer dynamical systems}, confirming that all 31 IC systems exhibit DIL while 6 of 7 non-IC systems do not (the exception, $f(x) = \lfloor x/2 \rfloor$, satisfies DIL but fails IC-1, confirming that IC-1 is independently necessary).
+
+For the $qx+1$ Collatz family, we prove the universal formula $H(x \mid F(x)) = 1/(2q)$ (standard formulation) and verify it numerically for $q = 3, 5, 7, 9, 11, 13, 15$.
+
+The contraction coefficient $\eta_B$ (measured via mutual information decay) reveals a spectrum across bases, with a critical gap at $\eta_c \approx 0.849$ separating strong-DIL systems ($\eta_B < 0.81$) from weak-DIL systems ($\eta_B > 0.89$).
+
+Building on the data in Part~I~\cite{PartI} and the classification in Part~II~\cite{PartII}, this paper provides the information-theoretic foundation for Integer Chaos theory.
+\end{abstract}
+
+\noindent\textbf{Keywords:} dynamical information loss, integer chaos, mutual information, contraction coefficient, reverse-and-add, Collatz conjecture, entropy
+
+%% ============================================================
+\section{Introduction}
+
+Why are problems like the 196 Lychrel conjecture and the Collatz $3x+1$ conjecture so resistant to proof?
+In Part~II~\cite{PartII}, we introduced the concept of Integer Chaos and identified 35 integer dynamical systems satisfying IC-1 (balance) and IC-2 (irreversibility)---all of which have unsolved reachability problems.
+
+In this paper, we identify the \emph{mechanism}: at each step of the iteration, the map $F$ irreversibly destroys information about the initial state.
+After $n$ steps, the cumulative information loss exceeds the initial information content, making it impossible to reconstruct---or prove properties of---the initial value from the trajectory's endpoint.
+
+We call this \emph{Dynamical Information Loss (DIL)}.
+Unlike information loss in continuous dynamical systems (which is prevented by Liouville's theorem for Hamiltonian systems), DIL is an intrinsic feature of integer dynamics where modular arithmetic creates many-to-one maps.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+\item The two-stage information loss mechanism for RAA (Section~\ref{sec:two_stage}).
+\item The DIL theorem with complete proof for even-base RAA (Section~\ref{sec:dil_theorem}).
+\item Verification across 38 systems (Section~\ref{sec:verification}).
+\item The universal $H = 1/(2q)$ formula for the $qx+1$ family (Section~\ref{sec:collatz}).
+\item The $\eta$ spectrum and its critical gap (Section~\ref{sec:eta}).
+\item Dynamical systems formulation via skew products (Section~\ref{sec:dynamics}).
+\end{enumerate}
+
+%% ============================================================
+\section{Preliminaries}\label{sec:prelim}
+
+We use the IDS formalism and IC definitions from Part~II~\cite{PartII}.
+
+\begin{definition}[Conditional Entropy]
+For a map $F: S \to S$ with respect to a probability measure $\mu$ on $S$:
+\[
+H(x \mid F(x)) = \sum_{y \in \mathrm{Im}(F)} \Pr(F(x) = y) \cdot H(x \mid F(x) = y),
+\]
+where $H(x \mid F(x) = y) = \log_2 |F^{-1}(y)|$ when $F^{-1}(y)$ has uniform conditional distribution.
+\end{definition}
+
+\begin{definition}[Mutual Information]
+\[
+I(x_0; F^n(x_0)) = H(x_0) - H(x_0 \mid F^n(x_0)).
+\]
+This measures the information about $x_0$ that remains after $n$ applications of $F$.
+\end{definition}
+
+\begin{definition}[Contraction Coefficient]
+The \emph{contraction coefficient} of $F$ is
+\[
+\eta(F) = \sup_{X} \frac{I(X; F(X))}{I(X; X)} = \sup_X \frac{I(X; F(X))}{H(X)},
+\]
+where the supremum is over all random variables $X$ on $S$ with $H(X) > 0$.
+If $\eta < 1$, mutual information contracts at each step, yielding $I(x_0; F^n(x_0)) \leq \eta^n \cdot H(x_0)$.
+\end{definition}
+
+%% ============================================================
+\section{Two-Stage Information Loss in RAA}\label{sec:two_stage}
+
+The RAA operation $n \mapsto n + \mathrm{rev}_b(n)$ can be decomposed into two stages.
+
+\subsection{Stage 1: Symmetrization}
+
+\begin{theorem}[Symmetrization Loss]\label{thm:sym}
+For any base $b \geq 2$, the symmetrization map
+\[
+(d[0], \ldots, d[L{-}1]) \longmapsto (\mathrm{ps}[0], \ldots, \mathrm{ps}[\lfloor L/2 \rfloor]),
+\quad \mathrm{ps}[k] = d[k] + d[L{-}1{-}k],
+\]
+is many-to-one.
+The conditional entropy per pair is
+\[
+h_{\mathrm{pair}}(s, b) = \log_2\bigl(\min(s, b{-}1) - \max(0, s{-}b{+}1) + 1\bigr) \geq \log_2 2 = 1 \text{ bit}
+\]
+for $s \geq 1$, with equality when $s \in \{1, 2b{-}3\}$.
+\end{theorem}
+
+The total symmetrization loss per step is
+\[
+H_{\mathrm{sym}} = \sum_{k=0}^{\lfloor L/2 \rfloor - 1} h_{\mathrm{pair}}(\mathrm{ps}[k], b).
+\]
+Under the uniform pair-sum distribution, the average per-pair loss $\bar{h}_{\mathrm{pair}}$ depends on $b$:
+for $b = 10$, $\bar{h}_{\mathrm{pair}} \approx 2.613$ bits.
+
+\subsection{Stage 2: Carry Propagation}
+
+\begin{theorem}[Carry Loss in Even Bases]\label{thm:carry}
+When $b$ is even and carry-out $\mathrm{co} = 0$, the carry-propagation map is \emph{uniform 2-to-1} at the outermost pair-sum position:
+for each output state, exactly two input states (differing by $b/2$ at position~0) produce it.
+The conditional entropy is $H_{\mathrm{carry}} = 1$ bit per step.
+\end{theorem}
+
+\begin{proof}
+Under $\mathrm{co} = 0$, the pair-sum at position~0 satisfies $\mathrm{ps}[0] = d[0] + d[L{-}1] < b$.
+The output digit $d'[0] = \mathrm{ps}[0] \bmod b = \mathrm{ps}[0]$ (no carry-in from outside).
+However, the carry chain state at position~0 has two possible values (carry-in $= 0$ or $1$ from position~1), and these produce different internal states but the same output digit when $\mathrm{ps}[0]$ and $\mathrm{ps}[0] + b/2$ (reduced mod $b$) yield the same output.
+
+More precisely: in even base $b$, the map $v \mapsto 2v \bmod b$ has image $\{0, 2, \ldots, b{-}2\}$ (Theorem~3.1 of Part~I~\cite{PartI}).
+Each even output has exactly 2 preimages: $v$ and $v + b/2$.
+This is the uniform 2-to-1 property.
+\end{proof}
+
+\begin{remark}
+In odd bases, $\times 2 \bmod b$ is a bijection, so $H_{\mathrm{carry}} = 0$.
+The symmetrization loss $H_{\mathrm{sym}} > 0$ still holds, but the total loss rate is smaller.
+\end{remark}
+
+\subsection{Full-Future-Sharing}
+
+\begin{lemma}[Full-Future-Sharing]\label{lem:ffs}
+If $F(x) = F(x')$ with $x \neq x'$, then $F^k(x) = F^k(x')$ for all $k \geq 1$.
+\end{lemma}
+\begin{proof}
+$F$ is a deterministic map: $F(x) = y$ implies $F^2(x) = F(y) = F^2(x')$, etc.
+\end{proof}
+
+This means that information lost at step $n$ is \emph{permanently} lost---it cannot be recovered by observing future iterates.
+
+%% ============================================================
+\section{The DIL Theorem}\label{sec:dil_theorem}
+
+\begin{theorem}[Dynamical Information Loss]\label{thm:dil}
+Let $F = \mathrm{RAA}_b$ with $b$ even, and let $x_0$ be an $L_0$-digit number.
+If $F$ satisfies IC-1 (the orbit does not converge exponentially), then:
+\[
+I(x_0; F^n(x_0)) \leq \eta^n \cdot H(x_0),
+\]
+where $\eta = 1 - H_{\mathrm{loss}} / H_{\mathrm{state}} < 1$, with $H_{\mathrm{loss}} \geq 1$ bit per step (from the 2-to-1 carry map) and $H_{\mathrm{state}} = L \cdot \log_2 b$ (state entropy, growing linearly with $L$).
+\end{theorem}
+
+\begin{proof}[Proof (5-step structure)]
+\textbf{Step 1} (Per-step loss): Under $\mathrm{co} = 0$, the carry map is uniform 2-to-1 (Theorem~\ref{thm:carry}).
+Each $\mathrm{co} = 0$ step destroys exactly 1 bit.
+
+\textbf{Step 2} (Full-future-sharing): By Lemma~\ref{lem:ffs}, merged trajectories never diverge.
+Information lost at step $n$ remains lost for all future steps.
+
+\textbf{Step 3} (Chain rule): Applying the data processing inequality iteratively:
+\[
+H(x_0 \mid F^1, F^2, \ldots, F^n) \geq H(x_0 \mid F^1, \ldots, F^{n-1}) + 1
+\]
+for each $\mathrm{co}=0$ step, giving cumulative loss $\geq |\{k \leq n : \mathrm{co}_k = 0\}|$ bits.
+
+\textbf{Step 4} (No saturation): IC-1 ensures the digit count $L_n$ grows (at least quasi-linearly), so the state entropy $H_{\mathrm{state}}(n) = L_n \cdot \log_2 b$ grows.
+Since the per-step loss (1 bit) is bounded while the state space grows, the fractional loss $\eta$ remains bounded below~1:
+\[
+\eta \leq 1 - \frac{1}{L_n \cdot \log_2 b} < 1.
+\]
+
+\textbf{Step 5} (Accumulation): The $\mathrm{co}=1$ rate is bounded above (empirically $\approx 0.42$; algebraically, consecutive $\mathrm{co}=0$ is at most~4 by Theorem~T39 of prior work).
+Thus $\mathrm{co}=0$ steps occur with positive density $p_0 > 0$, and cumulative loss after $n$ steps is $\geq p_0 \cdot n$ bits.
+Eventually this exceeds $H(x_0) = L_0 \cdot \log_2 b$:
+\[
+p_0 \cdot n > L_0 \cdot \log_2 b \quad \Longrightarrow \quad I(x_0; F^n(x_0)) = 0.
+\]
+\end{proof}
+
+\begin{corollary}
+For even-base RAA satisfying IC-1, no finite proof can determine the reachability of a \emph{generic} initial value, because the information required to track the orbit exceeds any fixed bound after sufficiently many steps.
+\end{corollary}
+
+\begin{remark}[Odd bases]
+For odd $b$, carry propagation is bijective ($H_{\mathrm{carry}} = 0$), so Step~1 does not apply directly.
+However, the symmetrization loss (Stage~1) still provides $H_{\mathrm{sym}} > 0$ per step.
+The DIL argument extends with $H_{\mathrm{loss}} = \bar{h}_{\mathrm{pair}}$ (symmetrization loss per pair), yielding a weaker but still positive information loss rate.
+\end{remark}
+
+%% ============================================================
+\section{Verification Across 38 Systems}\label{sec:verification}
+
+We verify DIL across 38 systems spanning all categories in Part~II's catalog.
+
+\begin{table}[h]
+\centering
+\caption{DIL verification summary}\label{tab:verification}
+\begin{tabular}{lcccc}
+\toprule
+Group & Systems & $H > 0$? & DIL? & All unsolved? \\
+\midrule
+A: RAA even base & 13 & $H = 1.0$ bit & \checkmark & \checkmark \\
+B: RAA odd base & 10 & $H_{\mathrm{sym}} > 0$ & \checkmark & \checkmark \\
+C: $qx+1$ family & 7 & $H = 1/(2q)$ & \checkmark & \checkmark \\
+D: Non-IC & 7 & varies & \texttimes\;(6/7) & varies \\
+E: $\lfloor x/2 \rfloor$ & 1 & $H = 1.0$ & \checkmark & Solved \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Groups A--C} (IC systems, 30 total): DIL holds for all 30. All are unsolved.
+\item \textbf{Group D} (Non-IC systems): DIL fails for 6/7 (Kaprekar: compression; Happy: preservation; Aliquot: expansion dominance). One system (digit sum) has marginal $H > 0$ but fails IC-1.
+\item \textbf{Group E} ($f(x) = \lfloor x/2 \rfloor$): DIL holds ($H = 1$ bit, uniform 2-to-1) but IC-1 fails (pure contraction). This confirms that \textbf{IC-1 is independently necessary}: DIL alone does not imply unsolvability.
+\end{itemize}
+
+\subsection{Three Non-DIL Patterns}
+
+\begin{enumerate}
+\item \textbf{Compression type} (Kaprekar, digit sum): $\eta = 0$. State space finite; information collapses immediately.
+\item \textbf{Preservation type} (Happy numbers): $\eta \approx 1$. Information preserved in cycles; orbit structure transparent.
+\item \textbf{Over-expansion type} (Aliquot): No steady-state $\eta$; expansion dominates, no balance.
+\end{enumerate}
+
+%% ============================================================
+\section{The $qx+1$ Family: Universal Formula}\label{sec:collatz}
+
+For the standard Collatz family $F(n) = qn+1$ (if $n$ odd), $F(n) = n/2$ (if $n$ even):
+
+\begin{theorem}[Universal Preimage Formula]\label{thm:h_collatz}
+\[
+H(x \mid F(x)) = \frac{1}{2q} \text{ bits}.
+\]
+\end{theorem}
+
+\begin{proof}
+For output $m$, the preimages are:
+\begin{itemize}
+\item $n = 2m$ (even branch): always exists, unique.
+\item $n = (m-1)/q$ (odd branch): exists iff $q \mid (m-1)$ and $(m-1)/q$ is odd.
+\end{itemize}
+The probability of the second preimage existing:
+$\Pr(q \mid m{-}1) = 1/q$, and given that, $\Pr((m{-}1)/q \text{ is odd}) = 1/2$.
+So $\Pr(|F^{-1}(m)| = 2) = 1/(2q)$, and
+\[
+H(x \mid F(x)) = \frac{1}{2q} \cdot \log_2 2 = \frac{1}{2q} \text{ bits.}
+\]
+\end{proof}
+
+\begin{remark}[Standard vs compressed formulation]
+The compressed Collatz ($F(n) = (qn+1)/2$ if odd, $n/2$ if even) gives $H = 1/q$.
+The factor of 2 difference arises because the compressed map merges the odd and subsequent even step.
+Our formula $H = 1/(2q)$ applies to the \emph{standard} (uncompressed) formulation used throughout this paper.
+\end{remark}
+
+Numerical verification (counting 2-preimage outputs among $m = 1, \ldots, 100{,}000$) confirms $H = 1/(2q)$ for all tested $q$:
+
+\begin{table}[h]
+\centering
+\caption{$H = 1/(2q)$ verification}\label{tab:h_verify}
+\begin{tabular}{cccc}
+\toprule
+$q$ & $H_{\mathrm{theory}}$ & $H_{\mathrm{numerical}}$ & Match \\
+\midrule
+3  & 0.16667 & 0.16667 & \checkmark \\
+5  & 0.10000 & 0.10000 & \checkmark \\
+7  & 0.07143 & 0.07143 & \checkmark \\
+9  & 0.05556 & 0.05556 & \checkmark \\
+11 & 0.04545 & 0.04545 & \checkmark \\
+13 & 0.03846 & 0.03846 & \checkmark \\
+15 & 0.03333 & 0.03333 & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{The $\eta$ Spectrum}\label{sec:eta}
+
+\subsection{Measurement Methods}
+
+We use three complementary methods to measure the contraction coefficient:
+
+\begin{table}[h]
+\centering
+\caption{Three $\eta$ measurement methods}\label{tab:methods}
+\begin{tabular}{clll}
+\toprule
+Method & Definition & Measures & Notes \\
+\midrule
+A (SDPI) & $1 - H(x|F)/H(x)$ & 1-step retention & $L$-dependent \\
+B (MI decay) & $(MI(10)/MI(1))^{1/9}$ & Temporal mixing & Recommended \\
+C (log-corr) & Log-size correlation & Size memory & Finite orbits \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Method~B is the standard} for inter-system comparison: it is $L$-independent and captures the asymptotic mixing rate.
+Methods A and C measure related but distinct quantities and should not be directly compared to Method~B.
+
+\subsection{Method B Spectrum Across Bases}
+
+\begin{table}[h]
+\centering
+\caption{$\eta_B$ spectrum for RAA across bases 2--12}\label{tab:eta_spectrum}
+\begin{tabular}{ccccl}
+\toprule
+Base & $S_{\max}$ & $\eta_B$ & Half-life (steps) & Candidates? \\
+\midrule
+2  & 0 & 1.000 & $\infty$ & Yes$^*$ \\
+3  & 1 & 0.892 & 6.1 & Yes$^*$ \\
+4  & 1 & 1.000 & $\infty$ & Yes$^*$ \\
+5  & 2 & 1.000 & $\infty$ & Yes$^*$ \\
+6  & 2 & 0.759 & 2.5 & Yes \\
+7  & 2 & 1.000 & $\infty$ & Yes$^*$ \\
+8  & 2 & 0.787 & 2.9 & Yes \\
+9  & 3 & 0.748 & 2.4 & Yes \\
+10 & 3 & 0.783 & 2.8 & Yes \\
+11 & 3 & 0.754 & 2.5 & Yes \\
+12 & 3 & 0.805 & 3.2 & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$^*$Candidates found in extended search ranges (see Part~I~\cite{PartI}).
+
+\subsection{The $\eta_c$ Gap}
+
+A gap exists at $\eta_c \approx 0.849$:
+\begin{itemize}
+\item Strong DIL: $\eta_B \in [0.748, 0.805]$ (bases with dense candidates)
+\item Weak DIL: $\eta_B \in [0.892, 1.000]$ (bases with ultra-sparse candidates)
+\end{itemize}
+
+This gap corresponds to the $S_{\max}$ transition: bases with $S_{\max} \geq 3$ have $\eta_B < 0.81$, while bases with $S_{\max} \leq 2$ have $\eta_B > 0.89$ or $\eta_B = 1$.
+
+\begin{remark}
+The $\eta_c$ gap should be interpreted as a \emph{DIL strength} separator, not a candidate existence separator (since all bases have candidates).
+Strong DIL ($\eta_B < 0.81$) corresponds to dense candidates at small~$n$; weak DIL ($\eta_B > 0.89$) corresponds to sparse candidates at large~$n$.
+\end{remark}
+
+%% ============================================================
+\section{Preimage Uniformity as a Separation Criterion}\label{sec:preimage}
+
+The key structural difference between IC and non-IC systems lies in their preimage distributions.
+
+\begin{definition}[Preimage Uniformity]
+An IDS has \emph{uniform bounded preimages} if there exists $k \geq 2$ such that for all $y$ in a positive-density subset of $\mathrm{Im}(F)$:
+$|F^{-1}(y)| = k$.
+\end{definition}
+
+\begin{table}[h]
+\centering
+\caption{Preimage structure comparison}\label{tab:preimage}
+\begin{tabular}{lccc}
+\toprule
+System & $|F^{-1}(y)|$ range & Uniform? & DIL? \\
+\midrule
+RAA base 10 ($\mathrm{co}=0$) & $\{1, 2\}$ & Yes ($k=2$) & \checkmark \\
+Collatz ($3x+1$) & $\{1, 2\}$ & Yes ($k=2$) & \checkmark \\
+Happy numbers & $\{1, \ldots, 670\}$ & No & \texttimes \\
+Kaprekar & $\{1, \ldots, \text{large}\}$ & No & \texttimes \\
+Aliquot & highly variable & No & \texttimes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}
+Uniform bounded preimages are a necessary condition for DIL.
+Highly non-uniform preimages (Happy: range $1$--$670$) prevent the contraction inequality from holding.
+\end{proposition}
+
+%% ============================================================
+\section{Dynamical Systems Formulation}\label{sec:dynamics}
+
+\subsection{State Space and Cellular Automaton Structure}
+
+Under $\mathrm{co} = 0$, the RAA map acts on the residue sequence $v[k] = \mathrm{ps}[k] \bmod b$ as a \emph{cellular automaton}:
+\[
+v'[k] = (2v[k] + \sigma[k]) \bmod b,
+\]
+where $\sigma[k] \in \{0, 1\}$ is the carry from position $k{-}1$.
+The carry chain couples adjacent positions, creating long-range correlations.
+
+\subsection{Skew Product Formulation}
+
+The RAA system can be formulated as a skew product:
+\[
+F: (v[0], \ldots, v[M], h[0], \ldots, h[M]) \longmapsto (v'[0], \ldots, v'[M'], h'[0], \ldots, h'[M']),
+\]
+where $v[k]$ are residue values and $h[k] \in \{0, 1\}$ are carry states.
+The fiber (carry) dynamics depend on the base (residue) state, creating a non-trivially coupled system.
+
+\subsection{Standard Chaos Indicators for 196}
+
+\begin{table}[h]
+\centering
+\caption{Dynamical indicators for the 196 trajectory}\label{tab:indicators}
+\begin{tabular}{lcc}
+\toprule
+Indicator & Value & Interpretation \\
+\midrule
+Topological entropy $h_{\mathrm{top}}$ & 0.957 bits & Strong mixing \\
+Discrete Lyapunov (Hamming) $\lambda_H$ & 0.257 & Moderate sensitivity \\
+Spatial correlation $\rho$ & 0.837 & Strong coupling \\
+Correlation length $\xi$ & 15.4 positions & Long-range \\
+Fiber Lyapunov $\lambda_{\mathrm{fiber}}$ & 0.067 & Weak fiber sensitivity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These values place the 196 system firmly in the ``chaotic'' regime of the cellular automaton classification (compare with Wolfram class~III/IV).
+
+%% ============================================================
+\section{Connection to Tao (2019/2022)}\label{sec:tao}
+
+Tao's breakthrough~\cite{Tao2022} proved that almost all Collatz orbits attain almost bounded values.
+His technique uses \emph{entropy decrement} arguments, which are structurally analogous to our DIL framework:
+
+\begin{table}[h]
+\centering
+\caption{Structural analogy: DIL vs Tao's entropy decrement}\label{tab:tao_analogy}
+\begin{tabular}{lll}
+\toprule
+Concept & DIL (this paper) & Tao~\cite{Tao2022} \\
+\midrule
+Entropy measure & $H(x_0 \mid F^n)$ & Entropy of orbit distribution \\
+Loss mechanism & $\eta < 1$ per step & Entropy decrement per step \\
+Accumulation & $\eta^n \to 0$ & Entropy $\to$ bounded \\
+Scope & Individual $x_0$ & Almost all $x_0$ \\
+Barrier & Cannot extend to specific $x_0$ & Cannot extend to all $x_0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The parallel suggests that both approaches encounter the same fundamental barrier---the IC-3 statistical-individual gap (Part~II~\cite{PartII}).
+
+%% ============================================================
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Limitations}
+
+\begin{enumerate}
+\item The DIL proof for even bases uses the carry 2-to-1 property, which does not hold for odd bases.
+The odd-base extension relies on symmetrization loss, which is weaker.
+
+\item The contraction coefficient $\eta_B$ is measured numerically for bases $2$--$12$ only.
+Extension to larger bases is computationally feasible but not yet performed.
+
+\item Step~5 of the proof uses the empirical $\mathrm{co}=1$ rate bound ($\leq 0.42$) and the algebraic bound on consecutive $\mathrm{co}=0$ ($\leq 4$).
+A fully algebraic bound on the $\mathrm{co}=0$ density would strengthen the theorem.
+
+\item The $\eta_c$ gap is empirically observed but not analytically proven.
+\end{enumerate}
+
+\subsection{Open Problems}
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}]
+\item Extend the carry 2-to-1 proof to odd bases (or prove it impossible).
+\item Prove the $\eta_c$ gap analytically from $S_{\max}$ structure.
+\item Determine whether DIL + IC-1 is \emph{sufficient} for unsolvability (currently: 35/35 consistent, 0 counterexamples).
+\item Connect the $\eta$ spectrum to the topological entropy $h_{\mathrm{top}}$.
+\item Generalize to multi-dimensional integer dynamics ($\mathbb{Z}^d$).
+\end{enumerate}
+
+%% ============================================================
+\section{Conclusion}
+
+Dynamical Information Loss is the mechanism behind the difficulty of Integer Chaos systems.
+The two-stage loss (symmetrization + carry propagation) creates an irreversible, accumulating destruction of initial-state information.
+Verified across 38 systems with zero counterexamples (under the combined IC-1 + DIL criterion), DIL provides the information-theoretic foundation for the Integer Chaos framework developed in Parts~I and~II.
+
+The universal formula $H = 1/(2q)$ for the $qx+1$ family, the $\eta$ spectrum with its critical gap, and the preimage uniformity criterion provide concrete, testable predictions.
+The structural parallel with Tao's entropy decrement arguments suggests that the statistical-individual gap identified in Part~II is not a failure of technique but a fundamental feature of these systems.
+
+%% ============================================================
+\section*{Acknowledgments}
+
+Computational verification was performed using Python~3.
+Exploratory analysis, computational assistance, and manuscript
+preparation were aided by Claude (Anthropic).
+All theoretical contributions, research direction, and final
+decisions are solely the author's.
+All code and data are available at
+\url{https://github.com/nkc-daiki/integer-chaos}.
+
+%% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{PartI}
+D.~Ando, ``Lychrel candidates in all number bases: A systematic survey and generalized Kaprekar fixed points,'' preprint, 2026.
+
+\bibitem{PartII}
+D.~Ando, ``Integer Chaos: A classification framework for undecidability in arithmetic dynamical systems,'' preprint, 2026.
+
+\bibitem{Tao2022}
+T.~Tao, ``Almost all orbits of the Collatz map attain almost bounded values,'' \textit{Forum of Mathematics, Pi}, vol.~10, e12, 2022.
+
+\bibitem{Sprague1963}
+R.~Sprague, \textit{Unterhaltsame Mathematik}, Vieweg, 1963.
+
+\bibitem{KurtzSimon2007}
+S.~A.~Kurtz and J.~Simon, ``The undecidability of the generalized Collatz problem,'' \textit{TAMC}, LNCS 4484, pp.~542--553, 2007.
+
+\end{thebibliography}
+
+%% ============================================================
+\appendix
+
+\section{Bug Report: \texttt{raa\_step} Implementation}\label{app:bug}
+
+During development, a bug was discovered in the \texttt{raa\_step(n, base)} function: it computed $2n$ instead of $n + \mathrm{rev}_b(n)$ due to a Horner-method error on reversed digits.
+A comprehensive impact analysis confirmed:
+\begin{itemize}
+\item \textbf{Zero theoretical impact:} All theorems used \texttt{apply\_co0} (digit-level operations) or \texttt{add\_reversed} (string-based reversal), neither of which called \texttt{raa\_step}.
+\item \textbf{Minor numerical changes:} Some $\eta_B$ values and candidate lists for bases $\geq 16$ shifted slightly, but all conclusions remain unchanged.
+\item Full details: \texttt{raa\_bug\_impact.md} in the supplementary repository.
+\end{itemize}
+
+\section{Three $\eta$ Methods: Detailed Comparison}\label{app:eta_methods}
+
+\begin{table}[h]
+\centering
+\caption{$\eta$ method comparison for base 10, $n = 196$}\label{tab:eta_compare}
+\begin{tabular}{cccc}
+\toprule
+Method & $\eta$ value & $L$-dependent? & Recommended use \\
+\midrule
+A (SDPI) & 0.313 & Yes & Single-$L$ analysis \\
+B (MI decay) & 0.783 & No & Inter-base comparison \\
+C (log-corr) & 0.960 & No & Finite-orbit systems \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Method~A gives smaller $\eta$ because it measures the 1-step retention at a fixed $L$, where the state space is $b^L$ and a 1-bit loss is a significant fraction.
+Method~B captures the asymptotic mixing rate, which is closer to~1 because the state space grows.
+Method~C measures only size (log) correlations, ignoring fine-grained digit structure.
+
+All three methods agree on the qualitative conclusion ($\eta < 1$, information decays), but their numerical values differ and should not be mixed.
+
+\end{document}

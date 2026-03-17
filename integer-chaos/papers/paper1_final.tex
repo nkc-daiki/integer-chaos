@@ -1,0 +1,626 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{enumitem}
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Lychrel Candidates in All Number Bases:\\A Systematic Survey and Generalized Kaprekar Fixed Points}
+\author{Daiki Ando\\
+\small Independent researcher, Nagoya, Japan}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We conduct a systematic computational survey of Lychrel candidates---numbers that apparently never reach a palindrome under iterated reverse-and-add (RAA)---across number bases $2$ through $50$.
+We find that \textbf{every base $b \geq 2$ possesses Lychrel candidates}, refuting earlier claims that small-$S_{\max}$ bases are candidate-free.
+The parameter $S_{\max}(b)$---the maximum number of doubling steps for a non-Generator residue to reach the Generator class---serves not as an existence criterion but as a \textbf{density predictor}: larger $S_{\max}$ correlates with earlier appearance and higher density of candidates.
+For the transition band $S_{\max}=2$, a parity-dependent mechanism operates: the surjectivity of $\times 2 \bmod b$ (bijective for odd $b$, non-surjective for even $b$) controls the density gap at this boundary.
+
+We further prove that symmetrization $d[k]+d[L{-}1{-}k] \to \mathrm{ps}[k]$ in the RAA operation is many-to-one for \textbf{all} bases, establishing irreversible information loss as a universal feature of RAA dynamics.
+
+As a counterpoint, we study the Kaprekar routine $K(n) = \mathrm{desc}(n) - \mathrm{asc}(n)$, another digit-manipulation iteration that is \textbf{completely solvable}.
+We prove the existence of an infinite family of Kaprekar fixed points (the ``6174 family'') for all even digit counts $d \geq 4$, and provide complete classification data for $d = 4$ through $20$.
+The contrast between RAA (unsolved) and Kaprekar (solved) illustrates the role of expansion-contraction balance (IC-1) in determining tractability, as developed in our companion paper~[Part~II].
+
+This is the first systematic cross-base Lychrel survey in the literature.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Lychrel numbers, reverse-and-add, number bases, Kaprekar routine, arithmetic dynamics, information loss, fixed points
+
+\medskip
+\noindent\textit{This is Part~I of a three-part series on integer chaos theory.
+The classification framework is developed in Part~II~\cite{PartII},
+and the information-theoretic foundations in Part~III~\cite{PartIII}.}
+
+%% ============================================================
+\section{Introduction}
+
+The \emph{196 problem} asks whether the number 196, under iterated reverse-and-add (RAA) in base~10, ever reaches a palindrome.
+Despite computation exceeding $2.6 \times 10^{10}$ iterations without success~\cite{VanLandingham}, the question remains open.
+Numbers conjectured never to reach a palindrome are called \emph{Lychrel candidates}.
+
+Nearly all prior work focuses on base~10.
+The only known theoretical result for RAA in any base is due to Sprague~\cite{Sprague1963}, who proved the \emph{existence} of integers in base~2 that never reach a palindrome under RAA.
+Crucially, Sprague's result does not determine which specific integers are Lychrel---the reachability problem for individual numbers remains open even in base~2.
+
+No systematic investigation of Lychrel candidates across other bases has been undertaken.
+In this paper, we survey bases $2 \leq b \leq 50$ and establish three main results:
+
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{Universal existence:} Lychrel candidates exist in every base $b \geq 2$ (Section~\ref{sec:survey}).
+\item \textbf{Symmetrization loss:} The RAA operation destroys information through symmetrization at every step, in all bases (Section~\ref{sec:symmetrization}).
+\item \textbf{Kaprekar solvability:} The Kaprekar routine, a contrasting digit iteration, is completely classifiable, with an infinite family of fixed points proven algebraically (Sections~\ref{sec:kaprekar}--\ref{sec:kaprekar_proof}).
+\end{enumerate}
+
+The paper is organized as follows.
+Section~\ref{sec:preliminaries} establishes notation.
+Section~\ref{sec:surjectivity} proves the fundamental surjectivity theorem.
+Section~\ref{sec:survey} presents the cross-base survey and the $S_{\max}$ density hypothesis.
+Section~\ref{sec:symmetrization} analyzes symmetrization loss.
+Section~\ref{sec:kaprekar} presents Kaprekar classification data.
+Section~\ref{sec:kaprekar_proof} proves the 6174 family theorem.
+Section~\ref{sec:comparison} compares RAA and Kaprekar.
+Section~\ref{sec:discussion} discusses implications and open problems.
+
+%% ============================================================
+\section{Preliminaries}\label{sec:preliminaries}
+
+\begin{definition}[Reverse-and-Add]
+For a positive integer $n$ with base-$b$ representation $(d_0, d_1, \ldots, d_{L-1})$ (big-endian, $d_0 \neq 0$), define
+\[
+\mathrm{RAA}_b(n) = n + \mathrm{rev}_b(n),
+\]
+where $\mathrm{rev}_b(n)$ reverses the digits of $n$ in base~$b$.
+A number $n$ is a \emph{palindrome} (in base $b$) if $n = \mathrm{rev}_b(n)$.
+\end{definition}
+
+\begin{definition}[Pair-sum]
+For an $L$-digit base-$b$ number $n$, the \emph{pair-sum sequence} is
+$\mathrm{ps}[k] = d[k] + d[L{-}1{-}k]$ for $k = 0, \ldots, L{-}1$.
+The number $n$ is a palindrome if and only if $\mathrm{ps}[k] < b$ for all $k$ (i.e., no carry propagation occurs).
+\end{definition}
+
+\begin{definition}[Generator, Preserver, Absorber]\label{def:gpa}
+For base $b$, the \emph{Generator threshold} is $g(b) = \lceil b/2 \rceil$.
+A residue $v = \mathrm{ps}[k] \bmod b$ is classified as:
+\begin{itemize}
+\item \emph{Generator} if $v \geq g(b)$ (produces carry-out under doubling),
+\item \emph{Preserver} if $v < g(b)$ and $2v \bmod b \geq g(b)$ (becomes Generator in one step),
+\item \emph{Absorber} if $v < g(b)$ and $2v \bmod b < g(b)$ (remains below threshold).
+\end{itemize}
+\end{definition}
+
+\begin{definition}[$S_{\max}$]\label{def:smax}
+For base $b$, define
+\[
+S_{\max}(b) = \max_{v \in \{1, \ldots, g(b)-1\}} \min\{k \geq 1 : 2^k v \bmod b \geq g(b)\}.
+\]
+This is the maximum number of consecutive carry-free doublings needed for any non-Generator to reach the Generator class.
+\end{definition}
+
+\begin{lemma}\label{lem:smax_formula}
+For all $b \geq 2$, $S_{\max}(b) = \lfloor \log_2(b-1) \rfloor$, achieved at $v = 1$.
+\end{lemma}
+\begin{proof}
+The sequence $1, 2, 4, \ldots, 2^k \bmod b$ first exceeds $\lceil b/2 \rceil$ at $k = \lfloor \log_2(b-1) \rfloor$.
+Any $v \geq 2$ reaches the Generator class in fewer steps.
+\end{proof}
+
+%% ============================================================
+\section{Surjectivity of the Doubling Map}\label{sec:surjectivity}
+
+\begin{theorem}\label{thm:surjectivity}
+\begin{enumerate}[label=(\alph*)]
+\item If $b$ is odd, then $\times 2: \mathbb{Z}/b\mathbb{Z} \to \mathbb{Z}/b\mathbb{Z}$ is a bijection.
+\item If $b$ is even, then $\times 2: \mathbb{Z}/b\mathbb{Z} \to \mathbb{Z}/b\mathbb{Z}$ is non-surjective, with image $\{0, 2, 4, \ldots, b-2\}$ of size $b/2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) $\gcd(2, b) = 1$ implies $2$ is a unit in $\mathbb{Z}/b\mathbb{Z}$.
+
+(b) $2v$ is even for all $v$. Since $b$ is even, $2v \bmod b$ is even. The image is $\{0, 2, \ldots, b-2\}$.
+\end{proof}
+
+\begin{corollary}\label{cor:unreachable}
+For even $b = 2k$, the odd Generator values $\{k{+}1, k{+}3, \ldots, 2k{-}1\}$ are unreachable via carry-free ($\sigma=0$) doubling.
+These can only be reached through carry-in ($\sigma=1$), which depends on the global carry chain.
+\end{corollary}
+
+\begin{table}[h]
+\centering
+\caption{Unreachable Generator values for small even bases}\label{tab:unreachable}
+\begin{tabular}{ccc}
+\toprule
+Base $b$ & Generator values $\{g(b), \ldots, b{-}1\}$ & Unreachable via $\times 2$ \\
+\midrule
+6 & $\{3,4,5\}$ & $\{3,5\}$ \\
+8 & $\{4,5,6,7\}$ & $\{5,7\}$ \\
+10 & $\{5,6,7,8,9\}$ & $\{5,7,9\}$ \\
+12 & $\{6,\ldots,11\}$ & $\{7,9,11\}$ \\
+$2k$ (general) & $\{k,\ldots,2k{-}1\}$ & $\{k{+}1,k{+}3,\ldots,2k{-}1\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{Cross-Base Survey}\label{sec:survey}
+
+\subsection{Universal Existence of Lychrel Candidates}
+
+We computed RAA trajectories for all $n$ in the range $[b, b^4]$ (extended to $b^6$ for small bases) for each base $2 \leq b \leq 50$, tracking trajectories up to $5{,}000$ steps.
+A number is classified as a Lychrel candidate if it does not reach a palindrome within this step limit.
+
+\begin{theorem}[Computational]\label{thm:universal}
+For every base $b$ with $2 \leq b \leq 50$, there exists at least one Lychrel candidate.
+The smallest candidates for bases $2 \leq b \leq 20$ are listed in Table~\ref{tab:candidates}.
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\caption{Smallest Lychrel candidates by base}\label{tab:candidates}
+\begin{tabular}{cccccc}
+\toprule
+Base $b$ & $S_{\max}$ & Even? & Smallest candidate & Candidates $\leq b^4$ & Search range \\
+\midrule
+2  & 0 & Y & $22_{10}$    & sparse & $2^{15}$ \\
+3  & 1 & N & $103_{10}$   & 71     & $3^7$ \\
+4  & 1 & Y & $290_{10}$   & sparse & $4^6$ \\
+5  & 2 & N & $708_{10}$   & sparse & $5^6$ \\
+6  & 2 & Y & $1079_{10}$  & 311    & $6^5$ \\
+7  & 2 & N & $2656_{10}$  & sparse & $7^5$ \\
+8  & 2 & Y & $1021_{10}$  & 31     & $8^4$ \\
+9  & 3 & N & $593_{10}$   & 89     & $9^3$ \\
+10 & 3 & Y & $196_{10}$   & 13     & $10^3$ \\
+11 & 3 & N & $329_{10}$   & 59     & $11^3$ \\
+12 & 3 & Y & $177_{10}$   & 26     & $12^3$ \\
+13 & 3 & N & $534_{10}$   & 89     & $13^3$ \\
+14 & 3 & Y & $283_{10}$   & 43     & $14^3$ \\
+15 & 3 & N & $829_{10}$   & 128    & $15^3$ \\
+16 & 3 & Y & $347_{10}$   & 29     & $16^3$ \\
+17 & 4 & N & $371_{10}$   & 189    & $17^3$ \\
+18 & 4 & Y & $289_{10}$   & 61     & $18^3$ \\
+19 & 4 & N & $321_{10}$   & 196    & $19^3$ \\
+20 & 4 & Y & $289_{10}$   & 84     & $20^3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Invalidation of Condition~X]
+An earlier version of this work proposed ``Condition~X'': that candidates exist if and only if $S_{\max}(b) \geq 3$ or ($S_{\max}(b) = 2$ and $b$ even).
+This was verified for $49/49$ bases in the initial search range $[b, b^4]$.
+However, extended searches (up to $b^6$ for small bases) revealed candidates in bases $2, 3, 4, 5,$ and $7$---all of which Condition~X predicted to be candidate-free.
+\textbf{Condition~X is therefore false.}
+The revised understanding is:
+\begin{itemize}
+\item All bases $b \geq 2$ possess Lychrel candidates.
+\item $S_{\max}$ predicts candidate \emph{density} and \emph{first appearance}, not existence.
+\item Small-$S_{\max}$ bases have candidates at much larger~$n$, requiring deeper searches.
+\end{itemize}
+\end{remark}
+
+\subsection{$S_{\max}$ as a Density Predictor}
+
+Despite the failure of Condition~X as an existence criterion, $S_{\max}$ retains strong predictive value for candidate density.
+
+\begin{conjecture}[$S_{\max}$ Density Hypothesis]\label{conj:density}
+As $S_{\max}(b) \to \infty$, the density of Lychrel candidates below $b^k$ (for fixed $k$) increases monotonically, and the smallest candidate tends to decrease relative to~$b$.
+\end{conjecture}
+
+Supporting evidence: for $S_{\max} \geq 3$ (bases $\geq 9$), the smallest candidate is consistently below $b^3$.
+For $S_{\max} \leq 2$ (bases $\leq 8$), the smallest candidate requires ranges beyond $b^4$.
+
+\subsection{Deep Search Evidence}
+
+To assess candidate stability, we extended step limits progressively for two representative bases.
+
+\begin{table}[h]
+\centering
+\caption{Candidate count stability under increasing step limits}\label{tab:deep}
+\begin{tabular}{ccccc}
+\toprule
+& \multicolumn{2}{c}{Base 6 ($n \leq 6^5$)} & \multicolumn{2}{c}{Base 8 ($n \leq 8^4$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Max steps & Candidates & Change & Candidates & Change \\
+\midrule
+200  & 311 & ---  & 31  & --- \\
+500  & 311 &   0  & 31  &   0 \\
+1000 & 311 &   0  & 31  &   0 \\
+2000 & 311 &   0  & 31  &   0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All candidates exhibit linear digit growth ($\approx 0.4$--$0.6$ digits per step), consistent with the expansion-contraction balance characteristic of Lychrel behavior.
+
+\subsection{Base 6 and Base 10 Structural Comparison}
+
+We compare the smallest Lychrel candidate in base~6 ($n = 1079_{10} = [4,5,5,5]_6$) with $n = 196$ in base~10.
+
+\begin{table}[h]
+\centering
+\caption{Statistical comparison over 50 RAA steps}\label{tab:comparison}
+\begin{tabular}{lcc}
+\toprule
+Metric & Base 6, $n=1079$ & Base 10, $n=196$ \\
+\midrule
+$h=1$ density (mean) & 0.446 & 0.433 \\
+Generator rate (mean) & 0.532 & 0.479 \\
+GP rate (mean) & 0.182 & 0.284 \\
+$\mathrm{co}=1$ rate & 0.440 & 0.420 \\
+$\max(\mathrm{ps}) < b$ reached & Never & Never \\
+Digit growth slope & 0.52 & 0.43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both trajectories share the same qualitative features:
+(1)~$h=1$ positions never vanish;
+(2)~$\max(\mathrm{ps}) \geq b$ is permanent;
+(3)~$\mathrm{co}=0$ and $\mathrm{co}=1$ alternate with $\mathrm{co}=1$ rate $\approx 0.4$;
+(4)~digit count grows linearly.
+This structural isomorphism suggests a \textbf{universal Lychrel mechanism} independent of the specific base.
+
+%% ============================================================
+\section{Symmetrization Loss}\label{sec:symmetrization}
+
+The RAA operation $n \mapsto n + \mathrm{rev}(n)$ first computes pair-sums $\mathrm{ps}[k] = d[k] + d[L{-}1{-}k]$.
+This symmetrization step is inherently many-to-one.
+
+\begin{theorem}[Symmetrization Information Loss]\label{thm:sym_loss}
+For any base $b \geq 2$ and digit length $L \geq 2$, the map
+\[
+(d[0], \ldots, d[L{-}1]) \longmapsto (\mathrm{ps}[0], \ldots, \mathrm{ps}[\lfloor L/2 \rfloor])
+\]
+is many-to-one.
+Specifically, for each pair position $k$ (with $k \neq L{-}1{-}k$),
+the pair-sum $\mathrm{ps}[k] = d[k] + d[L{-}1{-}k]$ has exactly
+$\min(\mathrm{ps}[k], b{-}1) - \max(0, \mathrm{ps}[k] - b + 1) + 1$
+preimages.
+\end{theorem}
+
+\begin{proof}
+For $\mathrm{ps}[k] = s$, the number of solutions to $a + c = s$ with $0 \leq a, c \leq b-1$ is
+$\min(s, b{-}1) - \max(0, s - b + 1) + 1$.
+For $0 \leq s \leq b-1$, this is $s+1 \geq 2$ (when $s \geq 1$).
+For $s \geq 1$, each pair-sum has at least 2 preimages.
+Since $\mathrm{ps}[0] = d[0] + d[L-1] \geq 1$ (as $d[0] \geq 1$), the map is always many-to-one.
+\end{proof}
+
+The per-pair information loss is
+\[
+h_{\mathrm{pair}}(s, b) = \log_2\bigl(\min(s, b{-}1) - \max(0, s{-}b{+}1) + 1\bigr).
+\]
+The total symmetrization loss per step is $H_{\mathrm{sym}} = \lfloor L/2 \rfloor \cdot \bar{h}_{\mathrm{pair}}$, where $\bar{h}_{\mathrm{pair}}$ is averaged over the pair-sum distribution.
+
+\begin{remark}
+In even bases, a second source of information loss occurs during carry propagation: the carry-out at each position creates a 2-to-1 map (two different internal carry states can produce the same output digit).
+In odd bases, carry propagation is a bijection.
+See Part~III~\cite{PartIII} for the complete analysis.
+\end{remark}
+
+%% ============================================================
+\section{Kaprekar Routine: Complete Classification}\label{sec:kaprekar}
+
+As a counterpoint to the intractable RAA problem, we study the Kaprekar routine.
+
+\begin{definition}[Kaprekar Routine]
+For a $d$-digit base-10 number $n$ (zero-padded to $d$ digits), define
+\[
+K(n) = \mathrm{desc}(n) - \mathrm{asc}(n),
+\]
+where $\mathrm{desc}(n)$ arranges the digits in descending order and $\mathrm{asc}(n)$ in ascending order.
+\end{definition}
+
+We performed exhaustive classification for $d = 4$ through $8$ (all initial values) and algebraic fixed-point enumeration for $d = 4$ through $20$.
+
+\begin{table}[h]
+\centering
+\caption{Kaprekar routine complete classification ($d = 4$--$8$, exhaustive)}\label{tab:kaprekar_small}
+\begin{tabular}{cccccc}
+\toprule
+$d$ & Parity & Fixed points & Cycles & Max steps & Avg steps \\
+\midrule
+4 & even & 1 (6174) & 0 & 7 & 4.67 \\
+5 & odd  & 0 & 3 ($4{+}4{+}2$) & 6 & 2.64 \\
+6 & even & 2 (549945, 631764) & 1 (len 7) & 13 & 5.25 \\
+7 & odd  & 0 & 1 (len 8) & 13 & 5.41 \\
+8 & even & 2 (63317664, 97508421) & 2 (len $7{+}3$) & 19 & 6.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{All initial values converge} to a fixed point or cycle within at most 19 steps (for $d \leq 8$).
+
+\subsection{Fixed-Point Growth}
+
+The algebraic fixed-point search (enumerating all $\binom{d+9}{9}$ digit multisets) yields the complete list for $d \leq 20$.
+
+\begin{table}[h]
+\centering
+\caption{Number of Kaprekar fixed points by digit count}\label{tab:fp_count}
+\begin{tabular}{c|ccccccccc}
+\toprule
+$d$ (even) & 4 & 6 & 8 & 10 & 12 & 14 & 16 & 18 & 20 \\
+\midrule
+Fixed points & 1 & 2 & 2 & 3 & 5 & 6 & 8 & 12 & 14 \\
+\toprule
+$d$ (odd) & 5 & 7 & 9 & 11 & 13 & 15 & 17 & 19 & \\
+\midrule
+Fixed points & 0 & 0 & 2 & 1 & 1 & 2 & 2 & 3 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+Contrary to initial expectations, odd digit counts $d \geq 9$ \emph{do} possess fixed points (e.g., $864197532$ for $d=9$).
+Only $d = 5$ and $d = 7$ are fixed-point-free among all tested values.
+\end{remark}
+
+\subsection{Fixed-Point Families}
+
+Fixed points organize into families defined by explicit digit patterns.
+
+\begin{table}[h]
+\centering
+\caption{Kaprekar fixed-point families}\label{tab:fp_families}
+\begin{tabular}{lll}
+\toprule
+Family & Pattern & Digit counts \\
+\midrule
+6174 & $6\underbrace{33\cdots3}_{k-2}17\underbrace{66\cdots6}_{k-2}4$ & $d = 2k$, all even $\geq 4$ \\
+97508421 & $975\underbrace{33\cdots3}_{k-4}08\underbrace{66\cdots6}_{k-4}421$ & $d = 2k$, even $\geq 8$ \\
+549945 & $\underbrace{55\cdots5}_{m}4\underbrace{99\cdots9}_{d-2m-1}\underbrace{44\cdots4}_{m-1}5$ & $d = 6, 9, 12, \ldots$ \\
+864197532 & $864\underbrace{33\cdots3}_{(d-9)/2}197\underbrace{66\cdots6}_{(d-9)/2}532$ & odd $d \geq 9$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{The 6174 Family Theorem}\label{sec:kaprekar_proof}
+
+\begin{theorem}[6174 Family]\label{thm:6174}
+For all integers $k \geq 2$, the $d = 2k$ digit number
+\[
+n_k = \bigl[\,6,\;\underbrace{3, \ldots, 3}_{k-2},\;1,\;7,\;\underbrace{6, \ldots, 6}_{k-2},\;4\,\bigr]
+\]
+is a Kaprekar fixed point: $K(n_k) = n_k$.
+\end{theorem}
+
+\begin{proof}
+The digit multiset of $n_k$ is $\{7^1, 6^{k-1}, 4^1, 3^{k-2}, 1^1\}$ (total: $2k$ digits).
+
+\textbf{Step 1.} Descending and ascending arrangements:
+\begin{align*}
+\mathrm{desc}(n_k) &= \bigl[\,7,\;\underbrace{6, \ldots, 6}_{k-1},\;4,\;\underbrace{3, \ldots, 3}_{k-2},\;1\,\bigr], \\
+\mathrm{asc}(n_k)  &= \bigl[\,1,\;\underbrace{3, \ldots, 3}_{k-2},\;4,\;\underbrace{6, \ldots, 6}_{k-1},\;7\,\bigr].
+\end{align*}
+
+\textbf{Step 2.} Column-by-column subtraction $\mathrm{desc} - \mathrm{asc}$ (right to left), tracking borrow $\beta$:
+
+\begin{center}
+\begin{tabular}{lccccccc}
+Position & $0$ & $1 \ldots k{-}2$ & $k{-}1$ & $k$ & $k{+}1 \ldots 2k{-}2$ & $2k{-}1$ \\
+\midrule
+$\mathrm{desc}$ & 7 & 6 & 6 & 4 & 3 & 1 \\
+$\mathrm{asc}$  & 1 & 3 & 4 & 6 & 6 & 7 \\
+$\beta_{\mathrm{in}}$ & 0 & 0 & 1 & 1 & 1 & 0 \\
+$\mathrm{desc} - \mathrm{asc} - \beta$ & $+6$ & $+3$ & $+1$ & $-3$ & $-4$ & $-6$ \\
+Result digit & 6 & 3 & 1 & 7 & 6 & 4 \\
+$\beta_{\mathrm{out}}$ & 0 & 0 & 0 & 1 & 1 & 1 \\
+\end{tabular}
+\end{center}
+
+The key mechanism: borrow propagates from position $2k{-}1$ leftward through positions $2k{-}2, \ldots, k$, then \textbf{stops at position $k{-}1$} because $6 - 4 - 1 = +1 \geq 0$.
+Positions $0$ through $k{-}2$ have zero borrow.
+
+\textbf{Step 3.} The result digits $[6, 3, \ldots, 3, 1, 7, 6, \ldots, 6, 4] = n_k$.
+Since this holds for all $k \geq 2$, we have $K(n_k) = n_k$.\qed
+\end{proof}
+
+\begin{corollary}\label{cor:even_fp}
+For every even $d \geq 4$, there exists at least one Kaprekar fixed point.
+\end{corollary}
+
+\begin{corollary}\label{cor:digit_sum}
+The digit sum of $n_k$ is $9k = 9 \cdot d/2$.
+\end{corollary}
+\begin{proof}
+$6 + 3(k{-}2) + 1 + 7 + 6(k{-}2) + 4 = 18 + 9(k{-}2) = 9k$.
+\end{proof}
+
+\begin{remark}
+The proof is \emph{not} by induction on $k$: the borrow structure at each position depends only on the local $\mathrm{desc}$--$\mathrm{asc}$ difference and the incoming borrow, both of which are $k$-independent constants in the four regions of the digit array.
+This is why the same pattern works for all~$k$.
+\end{remark}
+
+Computational verification confirms $K(n_k) = n_k$ for all $k = 2, 3, \ldots, 20$ ($d = 4, 6, \ldots, 40$).
+
+%% ============================================================
+\section{Comparison: RAA vs Kaprekar}\label{sec:comparison}
+
+Both RAA and Kaprekar are digit-manipulation iterations, yet they have fundamentally different tractability.
+
+\begin{table}[h]
+\centering
+\caption{Structural comparison of RAA and Kaprekar}\label{tab:raa_vs_kap}
+\begin{tabular}{lll}
+\toprule
+Property & RAA ($n + \mathrm{rev}(n)$) & Kaprekar ($\mathrm{desc} - \mathrm{asc}$) \\
+\midrule
+State space & Unbounded ($n$ grows) & Bounded ($K(n) < 10^d$) \\
+Digit count & Increases (carry-out) & Non-increasing \\
+Expansion & Yes (addition with carry) & No (subtraction) \\
+Contraction & Yes ($\mathrm{co}=0$) & Yes (always) \\
+IC-1 (balance) & \checkmark ($R \approx 1$) & \texttimes ($R = 0$) \\
+IC-2 (irreversibility) & \checkmark (sym.\ loss) & \checkmark (sorting loss) \\
+Reachability & \textbf{Open} ($>10^{10}$ steps) & \textbf{Solved} ($\leq 22$ steps) \\
+Fixed point structure & Unknown & Explicit families (proven) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The decisive difference is \textbf{IC-1} (expansion-contraction balance).
+RAA has both expansion (carry-out increases digit count) and contraction ($\mathrm{co}=0$ steps), creating a balanced tug-of-war.
+Kaprekar has only contraction (the state space is finite), so orbits are necessarily periodic.
+
+This observation motivates the Integer Chaos framework developed in Part~II~\cite{PartII}:
+\begin{quote}
+IC-1 (balance) + IC-2 (irreversibility) $\Rightarrow$ structural unprovability of reachability.
+\end{quote}
+Kaprekar satisfies IC-2 but not IC-1, and is solvable.
+RAA satisfies both, and is unsolved.
+The Kaprekar complete classification thus serves as a \textbf{negative control} for the Integer Chaos hypothesis.
+
+%% ============================================================
+\section{Discussion and Open Problems}\label{sec:discussion}
+
+\subsection{Prior Work}
+
+Sprague~\cite{Sprague1963} proved the existence of Lychrel numbers in base~2 by constructing an explicit infinite family.
+Crucially, this proves that \emph{some} numbers never reach a palindrome, not that a \emph{specific} given number does or does not.
+The reachability problem for individual numbers remains open in all bases $b \geq 2$.
+
+The 4-digit Kaprekar constant 6174 was discovered by Kaprekar~\cite{Kaprekar1949}.
+Fixed-point and cycle structures for various digit counts have been cataloged by Kay~\cite{Kay2022} and others.
+Our contribution is the explicit proof of the 6174 family for all even $d$, and the complete classification data for $d \leq 20$.
+
+\subsection{Open Problems}
+
+\begin{enumerate}
+\item \textbf{Universal Lychrel existence proof:} Prove algebraically that every base $b \geq 2$ has Lychrel numbers (currently computational evidence only).
+
+\item \textbf{Density model:} Establish a quantitative relationship between $S_{\max}(b)$, base parity, and Lychrel candidate density.
+
+\item \textbf{Base 6 vs Base 8 discrepancy:} Both have $S_{\max} = 2$ and are even, but base~6 has 311 candidates while base~8 has 31.
+What determines this order-of-magnitude difference?
+
+\item \textbf{Kaprekar cycle growth:} Does the number of cycles grow polynomially or exponentially in~$d$?
+Our data suggests exponential growth for even~$d$ (driven by length-3 cycles).
+
+\item \textbf{Fixed-point-free odd digits:} Are $d = 5$ and $d = 7$ the only Kaprekar digit counts without non-zero fixed points?
+\end{enumerate}
+
+%% ============================================================
+\section*{Acknowledgments}
+
+Computational verification was performed using Python~3.
+Exploratory analysis, computational assistance, and manuscript
+preparation were aided by Claude (Anthropic).
+All theoretical contributions, research direction, and final
+decisions are solely the author's.
+All code and data are available at
+\url{https://github.com/nkc-daiki/integer-chaos}.
+
+%% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{Sprague1963}
+R.~Sprague, \textit{Unterhaltsame Mathematik}, Vieweg, 1963.
+
+\bibitem{VanLandingham}
+W.~VanLandingham, ``The 196 Project,'' \url{http://www.p196.org/}.
+
+\bibitem{Kaprekar1949}
+D.~R.~Kaprekar, ``An interesting property of the number 6174,'' \textit{Scripta Mathematica}, vol.~15, pp.~244--245, 1949.
+
+\bibitem{Kay2022}
+A.~Kay, ``Fixed points and cycles of the Kaprekar transformation,'' \textit{Journal of Integer Sequences}, vol.~25, Article~22.6.5, 2022.
+
+\bibitem{PartII}
+D.~Ando, ``Integer Chaos: A classification framework for undecidability in arithmetic dynamical systems,'' preprint, 2026.
+
+\bibitem{PartIII}
+D.~Ando, ``Dynamical Information Loss in Integer Chaos: Proof, verification, and the $\eta$ spectrum,'' preprint, 2026.
+
+\end{thebibliography}
+
+%% ============================================================
+\appendix
+
+\section{Extended Candidate Data (Bases 2--30)}\label{app:extended}
+
+\begin{longtable}{ccccc}
+\caption{Lychrel candidates for bases 2--30}\label{tab:extended} \\
+\toprule
+Base & $S_{\max}$ & Even? & Smallest candidate & Candidates in range \\
+\midrule
+\endfirsthead
+\toprule
+Base & $S_{\max}$ & Even? & Smallest candidate & Candidates in range \\
+\midrule
+\endhead
+2  & 0 & Y & 22   & sparse \\
+3  & 1 & N & 103  & 71 \\
+4  & 1 & Y & 290  & sparse \\
+5  & 2 & N & 708  & sparse \\
+6  & 2 & Y & 1079 & 311 \\
+7  & 2 & N & 2656 & sparse \\
+8  & 2 & Y & 1021 & 31 \\
+9  & 3 & N & 593  & 89 \\
+10 & 3 & Y & 196  & 13 \\
+11 & 3 & N & 329  & 59 \\
+12 & 3 & Y & 177  & 26 \\
+13 & 3 & N & 534  & 89 \\
+14 & 3 & Y & 283  & 43 \\
+15 & 3 & N & 829  & 128 \\
+16 & 3 & Y & 347  & 29 \\
+17 & 4 & N & 371  & 189 \\
+18 & 4 & Y & 289  & 61 \\
+19 & 4 & N & 321  & 196 \\
+20 & 4 & Y & 289  & 84 \\
+21 & 4 & N & 424  & 274 \\
+22 & 4 & Y & 307  & 101 \\
+23 & 4 & N & 395  & 268 \\
+24 & 4 & Y & 339  & 118 \\
+25 & 4 & N & 389  & 364 \\
+26 & 4 & Y & 312  & 145 \\
+27 & 4 & N & 523  & 436 \\
+28 & 4 & Y & 363  & 154 \\
+29 & 4 & N & 423  & 483 \\
+30 & 4 & Y & 361  & 182 \\
+\bottomrule
+\end{longtable}
+
+\section{Additional Kaprekar Fixed-Point Families}\label{app:kaprekar_families}
+
+Beyond the 6174 family (Theorem~\ref{thm:6174}), several other families are observed:
+
+\medskip\noindent
+\textbf{97508421 family} (even $d \geq 8$):
+\begin{align*}
+d = 8:& \quad 97508421 \\
+d = 10:& \quad 9753086421 \\
+d = 12:& \quad 975330866421 \\
+d = 14:& \quad 97533308666421
+\end{align*}
+Pattern: $975\underbrace{33\cdots3}_{k-4}08\underbrace{66\cdots6}_{k-4}421$ for $d = 2k$.
+
+\medskip\noindent
+\textbf{864197532 family} (odd $d \geq 9$):
+\begin{align*}
+d = 9:& \quad 864197532 \\
+d = 11:& \quad 86431976532 \\
+d = 13:& \quad 8643319766532 \\
+d = 15:& \quad 864333197666532
+\end{align*}
+Pattern: $864\underbrace{33\cdots3}_{(d-9)/2}197\underbrace{66\cdots6}_{(d-9)/2}532$ for odd $d \geq 9$.
+
+\medskip
+These families share the structural feature of the 6174 family: a fixed borrow-propagation pattern that is independent of the number of inserted $3$/$6$ pairs.
+Formal proofs proceed analogously to Theorem~\ref{thm:6174}.
+
+\end{document}
