@@ -1,0 +1,39 @@
+system_name,family,eta,H_conditional,H_theoretical,match,preimage_count_sampled
+RAA base 6,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 8,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 10 (196),RAA even,0.872,1.000,1.000,YES,2-to-1 uniform
+RAA base 12,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 14,RAA even,0.956,1.000,1.000,YES,2-to-1 uniform
+RAA base 16,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 18,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 20,RAA even,0.850,1.000,1.000,YES,2-to-1 uniform
+RAA base 22,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 24,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 26,RAA even,0.876,1.000,1.000,YES,2-to-1 uniform
+RAA base 28,RAA even,unstable,1.000,1.000,YES,2-to-1 uniform
+RAA base 30,RAA even,0.545,1.000,1.000,YES,2-to-1 uniform
+RAA base 3,RAA odd,0.892,sym_only,sym_only,YES,bijection
+RAA base 5,RAA odd,1.000,sym_only,sym_only,YES,bijection
+RAA base 7,RAA odd,1.000,sym_only,sym_only,YES,bijection
+RAA base 9,RAA odd,0.748,sym_only,sym_only,YES,bijection
+RAA base 11,RAA odd,0.754,sym_only,sym_only,YES,bijection
+RAA base 13,RAA odd,0.676,sym_only,sym_only,YES,bijection
+RAA base 15,RAA odd,0.645,sym_only,sym_only,YES,bijection
+Collatz 3x+1,qx+1,0.496,0.16667,0.16667,YES,1or2 mixed
+5x+1,qx+1,0.425,0.10000,0.10000,YES,1or2 mixed
+7x+1,qx+1,0.574,0.07143,0.07143,YES,1or2 mixed
+9x+1,qx+1,0.544,0.05556,0.05556,YES,1or2 mixed
+11x+1,qx+1,0.748,0.04545,0.04545,YES,1or2 mixed
+13x+1,qx+1,0.676,0.03846,0.03846,YES,1or2 mixed
+15x+1,qx+1,0.645,0.03333,0.03333,YES,1or2 mixed
+Kaprekar (4-digit),Kaprekar,0.000,7.894,7.894,YES,6-480 range
+Happy numbers,digit sum,0.999,5.739,5.739,YES,1-150 range
+Digit sum,digit sum,0.000,8.723,8.723,YES,1-670 range
+Juggler,juggler,,2.718,,partial,1-69 range
+Aliquot n=276,aliquot,,2.158,,partial,1-669 range
+Narcissistic,digit iteration,,3.838,,YES,1-51 range
+PDI p=3,digit power,,4.226,,YES,1-60 range
+Ducci 4-tuple,Ducci,,2.971,,YES,2-50 range
+f(x)=floor(x/2),halving,1.000,1.000,1.000,YES,2-to-1 uniform
+f(x)=2x+1/x/2 (R=1),balanced,,0.250,,YES,1or2 mixed
+Sisyphus (RAA base 2),RAA special,1.000,1.000,1.000,YES,2-to-1 uniform

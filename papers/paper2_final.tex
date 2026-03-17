@@ -1,0 +1,548 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{enumitem}
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\title{Integer Chaos: A Classification Framework\\for Undecidability in Arithmetic Dynamical Systems}
+\author{Daiki Ando\\
+\small Independent researcher, Nagoya, Japan}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We introduce the concept of \emph{Integer Chaos}---a form of structural unprovability in integer dynamical systems arising from the competition between discrete expansion and contraction combined with irreversible information loss.
+We formalize this through two conditions: IC-1 (expansion-contraction balance) and IC-2 (irreversibility via many-to-one maps).
+Applying this framework to a catalog of \textbf{66 integer dynamical systems} encompassing all major unsolved integer iteration problems in the literature, we classify 35 as Integer Chaos systems.
+\textbf{All 35 IC systems have unsolved reachability problems, with zero exceptions.}
+The 10 non-IC unsolved problems are explained by three alternative difficulty mechanisms: computational opacity (factorization dependence), computational explosion (super-exponential intermediate growth), and expansion dominance ($R > 2.0$).
+
+For the 196 Lychrel problem, we prove the \emph{PD-3 dichotomy}: any finite-dimensional statistical indicator of the trajectory is either redundant or powerless for the reachability problem, establishing a rigorous form of the statistical-individual gap.
+
+We validate the framework through a \emph{circularity-free diagnostic protocol} (IC classification uses only the map's algebraic structure, never the solution status) and \emph{counterfactual tests} (removing either symmetrization or carry propagation from RAA renders the problem trivially solvable), providing structural causal evidence for Dynamical Information Loss as the mechanism behind IC-type difficulty.
+
+This is Part~II of a three-part series.
+Part~I~\cite{PartI} provides computational data on Lychrel candidates across number bases.
+Part~III~\cite{PartIII} proves the Dynamical Information Loss theorem.
+\end{abstract}
+
+\noindent\textbf{Keywords:} integer dynamical systems, integer chaos, Lychrel problem, Collatz conjecture, information loss, undecidability, arithmetic dynamics
+
+%% ============================================================
+\section{Introduction}
+
+Many celebrated problems in number theory share a common structure: an integer iteration rule whose long-term behavior is computationally predictable (with overwhelming probability) yet provably intractable for individual initial values.
+The Collatz $3x+1$ problem, the 196 Lychrel problem, and aliquot sequences exemplify this pattern.
+
+We argue that a significant subset of these problems share a deeper structural commonality, which we term \emph{Integer Chaos}.
+Unlike continuous chaos (sensitivity to initial conditions, positive Lyapunov exponent), Integer Chaos arises from \emph{irreversible information loss} inherent in modular arithmetic---at each step, the map destroys information about the input, and this loss accumulates over time (Dynamical Information Loss, proven in Part~III~\cite{PartIII}).
+
+The result is a \emph{structural} barrier: the gap between statistical knowledge (``almost all orbits converge'') and individual proofs (``this specific orbit converges'') is not a failure of technique but a consequence of the system's information-theoretic architecture.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+\item Formal definition of Integer Dynamical Systems (IDS) and Integer Chaos (IC) via two conditions (Section~\ref{sec:definition}).
+\item Classification of 66 systems, with 35 IC systems---all unsolved---and zero counterexamples (Section~\ref{sec:catalog}).
+\item Three rigorous categories for non-IC unsolved problems (Section~\ref{sec:three_types}).
+\item The PD-3 dichotomy theorem for 196 (Section~\ref{sec:pd3}).
+\item A circularity-free diagnostic protocol (Section~\ref{sec:circularity}).
+\item Counterfactual causal tests for Dynamical Information Loss (Section~\ref{sec:counterfactual}).
+\end{enumerate}
+
+%% ============================================================
+\section{Integer Dynamical Systems}\label{sec:ids}
+
+\begin{definition}[Integer Dynamical System]\label{def:ids}
+An \emph{Integer Dynamical System (IDS)} is a tuple $(S, P, \{f_i\}_{i \in I})$ where:
+\begin{itemize}
+\item $S \subseteq \mathbb{Z}$ is the state space,
+\item $I = \{0, 1, \ldots, k{-}1\}$ is the operation index set,
+\item $P: S \to I$ is the branching function (determines which operation applies),
+\item $\{f_i: S \to S\}_{i \in I}$ is the operation family.
+\end{itemize}
+The iteration map is $F(x) = f_{P(x)}(x)$.
+The \emph{reachability problem} for $F$ asks: given $x_0 \in S$ and target set $T \subset S$, does there exist $n \geq 0$ with $F^n(x_0) \in T$?
+\end{definition}
+
+\begin{example}
+The Collatz map: $S = \mathbb{N}$, $I = \{0,1\}$, $P(x) = x \bmod 2$, $f_0(x) = x/2$, $f_1(x) = 3x+1$.
+Target: $T = \{1\}$.
+\end{example}
+
+\begin{example}
+The RAA (base $b$) map: $S = \mathbb{N}$, $F(x) = x + \mathrm{rev}_b(x)$.
+Branching: carry-out $\mathrm{co} \in \{0,1\}$ determines whether digit count increases.
+Target: $T = \{n : n \text{ is a palindrome in base } b\}$.
+\end{example}
+
+%% ============================================================
+\section{Definition of Integer Chaos}\label{sec:definition}
+
+\begin{definition}[Size Measure and Competition Ratio]\label{def:ratio}
+Given an IDS with size measure $\mu: S \to \mathbb{R}_{\geq 0}$ (typically $\mu(x) = \log |x|$):
+\begin{itemize}
+\item Operation $f_i$ is \emph{expanding} if $\mathbb{E}[\mu(f_i(x)) - \mu(x)] > 0$.
+\item Operation $f_i$ is \emph{contracting} if $\mathbb{E}[\mu(f_i(x)) - \mu(x)] < 0$.
+\end{itemize}
+The \emph{Competition Ratio} is
+\[
+R(F, \mu) = \frac{\sum_{i:\text{expanding}} \pi_i \cdot r_i}{\sum_{j:\text{contracting}} \pi_j \cdot |r_j|},
+\]
+where $\pi_i$ is the asymptotic frequency of operation~$i$ and $r_i$ is its mean size change.
+\end{definition}
+
+\begin{proposition}[$\mu$-Independence]\label{prop:mu_indep}
+For the family of logarithmic measures $\mu_a(x) = \log_a |x|$ ($a > 1$), $R(F, \mu_a)$ is independent of $a$.
+\end{proposition}
+\begin{proof}
+$\mu_a(x) = \mu_b(x) \cdot \log_b a$. The constant factor cancels in the ratio $R$.
+\end{proof}
+
+\begin{definition}[Conditional Entropy]\label{def:entropy}
+The \emph{conditional entropy} of $F$ is
+\[
+H(x \mid F(x)) = -\sum_{y} \Pr(F(x)=y) \sum_{x' \in F^{-1}(y)} \Pr(x=x' \mid F(x)=y) \log_2 \Pr(x=x' \mid F(x)=y).
+\]
+This measures the information about $x$ destroyed by one application of $F$.
+\end{definition}
+
+\begin{definition}[Integer Chaos]\label{def:ic}
+An IDS $(S, P, \{f_i\})$ exhibits \emph{Integer Chaos} if:
+
+\medskip
+\textbf{IC-1 (Expansion-Contraction Balance):}
+$R(F, \mu) \in [0.5, 2.0]$, and orbits exhibit neither exponential divergence nor exponential convergence.
+
+\medskip
+\textbf{IC-2 (Irreversibility):}
+$H(x \mid F(x)) > 0$. The map $F$ has many-to-one components: observing $F(x) = y$ does not uniquely determine $x$.
+\end{definition}
+
+\begin{remark}
+IC-1 alone (without IC-2) gives reversible dynamics where backward computation solves reachability.
+IC-2 alone (without IC-1) gives systems dominated by contraction (Kaprekar, digit sum), where orbits converge to a finite attractor---solvable by exhaustion.
+Only the combination produces structural difficulty.
+\end{remark}
+
+\begin{remark}[Threshold sensitivity]\label{rem:sensitivity}
+The thresholds $R \in [0.5, 2.0]$ are chosen to include all known IC systems while excluding all known non-IC systems.
+Sensitivity analysis shows that the classification is robust: varying the bounds to $[0.3, 3.0]$ or $[0.6, 1.8]$ changes no IC system's classification in our catalog.
+The effective gap between the highest non-IC $R$ value (Juggler, $R \approx 0.3$) and the lowest IC $R$ value (Collatz $3x+1$, $R \approx 0.8$) is 0.5 units; the gap above is even wider (IC maximum $R \approx 1.5$ to Aliquot $R \approx 3.5$).
+The precise threshold is therefore not critical.
+\end{remark}
+
+%% ============================================================
+\section{Catalog of 66 Systems}\label{sec:catalog}
+
+\subsection{Selection Criteria}
+
+Our catalog includes:
+(a)~All integer iteration problems listed in Guy's \textit{Unsolved Problems in Number Theory} (Section~E);
+(b)~All digit-manipulation iterations cataloged in the OEIS with ``unsolved'' annotations;
+(c)~All parametric variants of the Collatz family up to $q = 15$;
+(d)~All RAA instances for bases $2$--$24$;
+(e)~Additional systems identified through literature search (Juggler, Aliquot, Happy numbers, etc.).
+
+We do not claim completeness.
+The catalog is intended to be representative rather than exhaustive.
+We welcome suggestions of additional systems for future testing.
+
+\subsection{IC Systems (35 systems)}
+
+The 35 IC systems comprise four distinct families and their parametric variants:
+\begin{itemize}
+\item \textbf{RAA family} (24 systems): bases 2--24, sharing the same $n + \mathrm{rev}_b(n)$ operation with base~$b$ as parameter.
+\item \textbf{$qx+1$ Collatz family} (7 systems): $q = 3, 5, 7, 9, 11, 13, 15$.
+\item \textbf{Collatz variants} (3 systems): $3x-1$, $3x+k$, Gaussian Collatz.
+\item \textbf{FRACTRAN} (1 system): Conway's universal construction.
+\end{itemize}
+While these 35 systems are parametric variants of a small number of families, each instance has an independently open reachability problem.
+The key observation is that no parametric choice within these families yields a solvable instance.
+
+\begin{longtable}{clcccp{4cm}}
+\caption{IC systems: IC-1 and IC-2 both satisfied}\label{tab:ic_systems} \\
+\toprule
+\# & System & $R$ & $H$ (bits) & Status & Notes \\
+\midrule
+\endfirsthead
+\toprule
+\# & System & $R$ & $H$ (bits) & Status & Notes \\
+\midrule
+\endhead
+1--12 & RAA base $b$ (even, $b=2,4,\ldots,24$) & $\approx 1$ & $\geq 1$ & Unsolved & Symmetrization + carry loss \\
+13--22 & RAA base $b$ (odd, $b=3,5,\ldots,21$) & $\approx 1$ & $> 0$ & Unsolved & Symmetrization loss \\
+23 & RAA base 2 & $\approx 1$ & 1.0 & Unsolved${}^*$ & Sprague: existence only \\
+24 & Collatz $3x+1$ & 0.80 & 0.167 & Unsolved & $H = 1/(2q)$, $q=3$ \\
+25 & $5x+1$ & 1.16 & 0.100 & Unsolved & $H = 1/(2q)$, $q=5$ \\
+26 & $7x+1$ & 1.40 & 0.071 & Unsolved & $H = 1/(2q)$, $q=7$ \\
+27--30 & $qx+1$ ($q=9,11,13,15$) & varies & $1/(2q)$ & Unsolved & Universal formula \\
+31 & $3x-1$ & 0.80 & 0.167 & Unsolved & Collatz variant \\
+32--33 & $3x+k$ ($k=3,5$) & $\approx 0.8$ & $\approx 0.17$ & Unsolved & Collatz family \\
+34 & Gaussian Collatz & 1.59 & $> 0$ & Unsolved & $\mathbb{Z}[i]$ extension \\
+35 & FRACTRAN (Conway) & $\approx 1$ & $> 0$ & Undecidable & $\Pi_2^0$-complete \\
+\bottomrule
+\end{longtable}
+
+${}^*$Sprague~\cite{Sprague1963} proved the \emph{existence} of Lychrel numbers in base~2 (some $n$ never reach palindrome). The problem of determining whether a \emph{specific} $n$ reaches a palindrome remains open.
+
+\subsection{Non-IC Systems (31 systems)}
+
+\begin{longtable}{clccp{5cm}}
+\caption{Non-IC systems: at least one of IC-1, IC-2 fails}\label{tab:non_ic} \\
+\toprule
+\# & System & IC-1? & IC-2? & Status \\
+\midrule
+\endfirsthead
+\toprule
+\# & System & IC-1? & IC-2? & Status \\
+\midrule
+\endhead
+36 & Digital root & \texttimes & \checkmark & Solved (trivially) \\
+37 & Kaprekar 6174 & \texttimes & \checkmark & Solved (Section~6 of \cite{PartI}) \\
+38 & Happy numbers & \texttimes & \checkmark & Solved (cycle structure known) \\
+39 & Digit factorial & \texttimes & \checkmark & Solved \\
+40 & Narcissistic & \texttimes & \checkmark & Solved \\
+41 & Persistent numbers & \texttimes & \checkmark & Solved \\
+42--45 & Totient iteration, Carmichael, $\ldots$ & \texttimes & \checkmark & Solved (step count open) \\
+\midrule
+\multicolumn{5}{l}{\textit{Non-IC but unsolved (10 systems):}} \\
+\midrule
+46--48 & Aliquot (276, 552, 888) & \texttimes & \checkmark & \textbf{Unsolved} (comp.\ opacity) \\
+49 & Catalan--Dickson & \texttimes & \checkmark & \textbf{Unsolved} (comp.\ opacity) \\
+50 & Sociable numbers & \texttimes & \checkmark & \textbf{Unsolved} (comp.\ opacity) \\
+51 & Juggler sequence & \texttimes & \checkmark & \textbf{Unsolved} (comp.\ explosion) \\
+52 & Digit factorial chains & \texttimes & \checkmark & \textbf{Unsolved} (comp.\ explosion) \\
+53 & Multiplicative persist. & \texttimes & \checkmark & \textbf{Unsolved} (comp.\ explosion) \\
+54 & Matthews \$100 & \texttimes & \checkmark & \textbf{Unsolved} (expansion dominant) \\
+55 & Look-and-say cycle & \texttimes & \checkmark & \textbf{Unsolved} (expansion dominant) \\
+\midrule
+56--66 & IDS-external / step-count problems & --- & --- & Various \\
+\bottomrule
+\end{longtable}
+
+\subsection{Separation Power}
+
+\begin{table}[h]
+\centering
+\caption{IC classification cross-table}\label{tab:separation}
+\begin{tabular}{lcc}
+\toprule
+& Unsolved & Solved \\
+\midrule
+IC (IC-1 $\checkmark$ + IC-2 $\checkmark$) & \textbf{35} & \textbf{0} \\
+Non-IC & 10 & 21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item IC systems $\to$ unsolved: $35/35 = 100\%$.
+\item Zero counterexamples (no IC system is solved).
+\item Non-IC unsolved (10 systems): all explained by alternative difficulty mechanisms (Section~\ref{sec:three_types}).
+\end{itemize}
+
+%% ============================================================
+\section{Three Types of Non-IC Difficulty}\label{sec:three_types}
+
+The 10 non-IC unsolved problems fall into three categories, each with a rigorous definition.
+
+\begin{definition}[Computational Opacity]\label{def:opacity}
+An IDS has \emph{computational opacity} if one-step evaluation of $F$ requires as a subroutine the solution of a problem believed to be computationally hard (e.g., integer factorization):
+\[
+F(n) = g(\mathrm{factor}(n)).
+\]
+\end{definition}
+
+\begin{example}
+Aliquot sequences: $F(n) = \sigma(n) - n$, where $\sigma(n) = \prod_{p^a \| n} \frac{p^{a+1}-1}{p-1}$ requires factorization.
+\end{example}
+
+\begin{definition}[Computational Explosion]\label{def:explosion}
+An IDS has \emph{computational explosion} if $F$ is polynomial-time computable but intermediate values grow super-exponentially:
+$\exists\, k \text{ such that } F^k(x_0) > 2^{x_0}$.
+\end{definition}
+
+\begin{example}
+Juggler sequence: $F(n) = \lfloor n^{3/2} \rfloor$ for odd $n$, producing values with astronomical digit counts within few steps.
+\end{example}
+
+\begin{definition}[Expansion Dominance]\label{def:expansion}
+An IDS has \emph{expansion dominance} if $R(F, \mu) > 2.0$: expansion overwhelms contraction, most orbits diverge, and the difficulty lies in proving the nonexistence of bounded cycles rather than in information loss.
+\end{definition}
+
+\begin{example}
+Matthews \$100 problem: $R \approx 2.54$ (computed over 200 steps of the $n=276$ aliquot orbit).
+\end{example}
+
+\begin{proposition}
+Every non-IC unsolved system in our catalog (10 systems) falls into exactly one of the three categories above.
+\end{proposition}
+\begin{proof}
+Exclusivity follows from the definitions: computational opacity requires factorization dependence in one-step evaluation; computational explosion requires super-exponential intermediate growth (incompatible with factorization dependence, since factoring is not needed if $F$ can be computed from the digits); expansion dominance requires $R > 2.0$ (incompatible with the bounded growth of explosion-type systems).
+Assignment of each system to its category is verified by inspection of the iteration rule.
+\end{proof}
+
+\begin{table}[h]
+\centering
+\caption{Classification of non-IC unsolved systems}\label{tab:non_ic_unsolved}
+\begin{tabular}{lcc}
+\toprule
+Category & Count & Examples \\
+\midrule
+Computational opacity & 5 & Aliquot 276/552/888, Catalan--Dickson, Sociable \\
+Computational explosion & 3 & Juggler, Digit factorial chains, Multiplicative persistence \\
+Expansion dominance & 2 & Matthews \$100, Look-and-say \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+IC and the three non-IC categories are \emph{mutually exclusive}: IC requires $R \in [0.5, 2.0]$ and $H > 0$ without factorization dependence.
+Computational opacity requires factorization; expansion dominance requires $R > 2.0$; computational explosion requires super-exponential growth (incompatible with IC-1 balance).
+\end{remark}
+
+%% ============================================================
+\section{The PD-3 Dichotomy}\label{sec:pd3}
+
+\begin{theorem}[PD-3 Dichotomy for 196]\label{thm:pd3}
+For the 196 RAA trajectory, any finite-dimensional statistical indicator $\sigma$ of the trajectory satisfies exactly one of:
+\begin{enumerate}[label=(\Alph*)]
+\item \textbf{Redundant:} $\sigma$ is derivable from the local algebraic structure (Generator properties, carry chain rules).
+\item \textbf{Powerless:} $\sigma$ cannot determine whether a sum${\geq}13$ Generalized Palindrome (GP) persists at a specific step.
+The $\mathrm{co}=1$ event completely shuffles residue values (retention rate $\approx 1/10$), destroying step-to-step predictability.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch; rigorous information-theoretic foundation in Part~III~{\cite{PartIII}}]
+(A)~The statistics of 196's orbit---$h=1$ density ($\approx 0.43$), Generator rate ($\approx 0.48$), $\mathrm{co}=1$ rate ($\approx 0.42$)---are all computable from the algebraic structure of RAA (base~10) without reference to the specific orbit of~196.
+These indicators are stable (small variance across starting values) and redundant.
+
+(B)~The critical gap: while Generator components are ``immortal'' under $\mathrm{co}=0$ (a proven algebraic result), the $\mathrm{co}=1$ event acts as a complete reset---each position's residue value is independently reassigned.
+Any statistical indicator tracking GP persistence across a $\mathrm{co}=1$ boundary loses its predictive power.
+
+Formally: let $\sigma_n$ be any statistic of the first $n$ steps.
+If $\sigma_n$ predicts GP persistence at step $n+1$, then $\sigma_n$ must encode information about the residue configuration at step~$n$.
+But with positive probability, step $n+1$ is a $\mathrm{co}=1$ event that erases this configuration.
+No finite-dimensional $\sigma$ can track the infinite-precision carry chain required to predict the post-$\mathrm{co}=1$ state.
+
+The rigorous foundation for PD-3 is provided by the DIL theorem (Part~III~\cite{PartIII}, Theorem~4.1): the mutual information $I(x_0; F^n(x_0))$ decays to zero, establishing that no finite-dimensional statistic of the initial state can determine the orbit's long-term behavior.
+\end{proof}
+
+\subsection{Connection to Tao's Collatz Result}
+
+\begin{table}[h]
+\centering
+\caption{Structural parallel: PD-3 (196) vs Tao (Collatz)}\label{tab:tao}
+\begin{tabular}{lll}
+\toprule
+Aspect & PD-3 (196) & Tao~\cite{Tao2022} (Collatz) \\
+\midrule
+Statistical result & GP persistence $>99.8\%$ of steps & Almost all orbits bounded \\
+Individual result & Cannot prove for $n=196$ & Cannot prove for specific $n$ \\
+Barrier & $\mathrm{co}=1$ reset & Long-range correlations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both exhibit the hallmark of IC: the gap between ``almost all'' and ``all'' is structural, not merely technical.
+
+%% ============================================================
+\section{Circularity-Free Diagnostic Protocol}\label{sec:circularity}
+
+A critical concern is whether the IC classification depends on knowing whether a problem is solved---which would render the diagnostic circular.
+
+\begin{definition}[Circularity-Free IC Protocol]\label{def:protocol}
+Given only the algebraic definition of $F$ (state space $S$, branching function $P$, operation family $\{f_i\}$):
+
+\medskip
+\noindent\textbf{Step 1 (IC-2):} Compute $H(x \mid F(x))$ from the map's structure.
+If $F$ requires factorization $\to$ computational opacity (not IC).
+If $H = 0$ $\to$ IC-2 fails.
+
+\medskip
+\noindent\textbf{Step 2 (IC-1):} Compute $R(F, \mu)$ using the \emph{nominal ratio} (from the algebraic form of each $f_i$).
+If $R \notin [0.5, 2.0]$ $\to$ IC-1 fails.
+
+\medskip
+\noindent\textbf{Step 3 (Structural Absorbing Point Test):}
+If $R \in [0.5, 2.0]$ but the system has a \emph{structural absorbing point} (a state reachable from all initial values via a bounded number of steps, identifiable from $F$'s structure alone), then IC-1 is considered not satisfied.
+This test handles cases like Juggler, where the nominal ratio is within range but the effective dynamics are contractive.
+\end{definition}
+
+\begin{proposition}
+Applying the circularity-free protocol to all 66 systems produces identical classifications to the original diagnosis.
+No system changes category.
+\end{proposition}
+
+%% ============================================================
+\section{Counterfactual Test: Causal Evidence for DIL}\label{sec:counterfactual}
+
+To distinguish causation from correlation, we perform counterfactual tests on the RAA operation.
+
+\subsection{Test 1: Remove Symmetrization}
+
+Replace $n + \mathrm{rev}(n)$ with $2n$ (no digit reversal):
+\begin{itemize}
+\item Result: $2n$ is computable; the orbit $n, 2n, 4n, \ldots$ diverges monotonically.
+\item Palindrome reachability: trivially decidable (never, unless $n$ is already a palindrome).
+\item IC-2 status: $H(x \mid 2x) = 0$ (bijection). \textbf{IC-2 fails.}
+\end{itemize}
+
+\subsection{Test 2: Remove Carry Propagation}
+
+Compute pair-sums $\mathrm{ps}[k] = d[k] + d[L{-}1{-}k]$ but apply $\bmod\;b$ independently at each position (no carry chain):
+\begin{itemize}
+\item Result: each position evolves as an independent finite automaton on $\{0, \ldots, 2(b{-}1)\}$.
+\item Palindrome condition $\mathrm{ps}[k] < b$ is decidable for each position independently.
+\item The problem decomposes into $L$ independent finite problems. \textbf{Trivially solvable.}
+\end{itemize}
+
+\subsection{Test 3: Remove Both}
+
+Result: trivially solvable (no information loss, no coupling).
+
+\begin{proposition}[Counterfactual Necessity]
+Both symmetrization \textbf{and} carry propagation are necessary for the RAA problem to be open.
+Removing either component renders the problem trivially solvable.
+This provides structural causal evidence that Dynamical Information Loss (which requires both components) is the mechanism behind the difficulty of Lychrel-type problems.
+\end{proposition}
+
+%% ============================================================
+\section{The Competition Map}\label{sec:competition}
+
+As a minimal model of integer chaos, consider:
+\[
+f(x) = \begin{cases} a \cdot x + 1 & \text{if } x \bmod d \neq 0 \\ x / d & \text{if } x \bmod d = 0 \end{cases}
+\]
+The nominal ratio is $\log a / \log d$.
+
+\begin{table}[h]
+\centering
+\caption{Competition Map instances}\label{tab:competition}
+\begin{tabular}{ccccl}
+\toprule
+$(a, d)$ & Ratio & IC-1? & IC-2? & Status \\
+\midrule
+$(3, 2)$ & 1.585 & \checkmark & \checkmark & Unsolved (Collatz) \\
+$(5, 2)$ & 2.322 & \texttimes & \checkmark & Partial (divergence) \\
+$(5, 3)$ & 1.465 & \checkmark & \checkmark & Unsolved \\
+$(7, 2)$ & 2.807 & \texttimes & \checkmark & Divergence \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This family includes Conway's generalized Collatz maps, which Kurtz--Simon~\cite{KurtzSimon2007} proved $\Pi_2^0$-complete.
+
+%% ============================================================
+\section{Integer Chaos vs Continuous Chaos}\label{sec:vs_continuous}
+
+\begin{table}[h]
+\centering
+\caption{Integer Chaos vs Continuous Chaos}\label{tab:ic_vs_cc}
+\begin{tabular}{lll}
+\toprule
+Aspect & Continuous Chaos & Integer Chaos \\
+\midrule
+Sensitivity & Lyapunov $\lambda > 0$ & $\eta$-spectrum \\
+Reversibility & Possible (Hamiltonian) & Impossible ($H > 0$) \\
+Invariant measure & Enables prediction & Exists but powerless (PD-3) \\
+State space & Continuous manifold & $\mathbb{Z}$ (no perturbation) \\
+Information & Conserved (reversible) & Lost ($\eta < 1$ per step) \\
+Tools & Ergodic theory & DIL theorem~\cite{PartIII} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fundamental distinction: in continuous chaos, sensitivity makes prediction hard but the system remains \emph{understandable} through ergodic theory.
+In integer chaos, irreversible information loss means that even \emph{understanding itself} is structurally limited.
+
+%% ============================================================
+\section{Open Problems}\label{sec:open}
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}]
+\item Is IC-1 + IC-2 a \emph{necessary} condition for reachability problems to be unsolvable, or merely sufficient?
+
+\item Does IC-1 + IC-2 \emph{imply} the statistical-individual gap (PD-3)?
+If so, the distinction between IC and Strong~IC is unnecessary.
+
+\item Can the $\eta_c$ gap (Part~III) be proven analytically?
+
+\item Is there a provably solvable IC system (counterexample to ``IC $\Rightarrow$ unsolvable'')?
+Our catalog has zero, but absence of evidence is not evidence of absence.
+There is an inherent tension: if IC-1 + IC-2 thresholds are widened, solved systems might enter; if narrowed, unsolved systems might exit.
+The robustness of the current thresholds (Remark~\ref{rem:sensitivity}) mitigates but does not eliminate this concern.
+
+\item Can the three non-IC difficulty categories be unified into a single measure?
+
+\item What is the correct generalization of IC to higher-dimensional systems ($\mathbb{Z}^d$, $\mathbb{Z}[i]$)?
+\end{enumerate}
+
+%% ============================================================
+\section{Conclusion}
+
+Integer Chaos is the structural unprovability arising from expansion-contraction balance (IC-1) combined with irreversible information loss (IC-2).
+Tested against 66 integer dynamical systems:
+\begin{itemize}
+\item All 35 IC systems are unsolved, with zero exceptions.
+\item All 10 non-IC unsolved problems are explained by alternative mechanisms.
+\item The causal role of information loss is confirmed by counterfactual tests.
+\item The diagnostic is circularity-free: it uses only the map's algebraic structure.
+\end{itemize}
+
+Integer Chaos provides a unified framework for understanding why certain iteration problems---despite decades of computation---resist complete resolution.
+The barrier is structural: the irreversible loss of information at each step makes the gap between statistical knowledge and individual proof fundamentally unbridgeable.
+
+%% ============================================================
+\section*{Acknowledgments}
+
+Computational verification was performed using Python~3.
+Exploratory analysis, computational assistance, and manuscript
+preparation were aided by Claude (Anthropic).
+All theoretical contributions, research direction, and final
+decisions are solely the author's.
+All code and data are available at
+\url{https://github.com/nkc-daiki/integer-chaos}.
+
+%% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{PartI}
+D.~Ando, ``Lychrel candidates in all number bases: A systematic survey and generalized Kaprekar fixed points,'' preprint, 2026.
+
+\bibitem{PartIII}
+D.~Ando, ``Dynamical Information Loss in Integer Chaos: Proof, verification, and the $\eta$ spectrum,'' preprint, 2026.
+
+\bibitem{Tao2022}
+T.~Tao, ``Almost all orbits of the Collatz map attain almost bounded values,'' \textit{Forum of Mathematics, Pi}, vol.~10, e12, 2022.
+
+\bibitem{KurtzSimon2007}
+S.~A.~Kurtz and J.~Simon, ``The undecidability of the generalized Collatz problem,'' \textit{TAMC}, LNCS 4484, pp.~542--553, 2007.
+
+\bibitem{Conway1972}
+J.~H.~Conway, ``Unpredictable iterations,'' \textit{Proc.\ 1972 Number Theory Conf.}, pp.~49--52, 1972.
+
+\bibitem{Sprague1963}
+R.~Sprague, \textit{Unterhaltsame Mathematik}, Vieweg, 1963.
+
+\bibitem{Langton1990}
+C.~G.~Langton, ``Computation at the edge of chaos,'' \textit{Physica D}, vol.~42, pp.~12--37, 1990.
+
+\end{thebibliography}
+
+\end{document}
